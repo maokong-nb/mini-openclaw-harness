@@ -1,4 +1,5 @@
 import asyncio
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,6 +22,7 @@ from miniclaw.core.messages import (
     ToolResultContent,
 )
 from miniclaw.model.base import ModelProvider
+from miniclaw.observability.redaction import Redactor
 from miniclaw.observability.trace import TraceSink
 from miniclaw.permissions.approval import InMemoryApprovalProvider
 from miniclaw.permissions.policy import DefaultPermissionPolicy
@@ -33,6 +35,29 @@ from miniclaw.tools.assembler import ToolCallAssembler
 from miniclaw.tools.executor import ToolExecutor
 from miniclaw.tools.registry import ToolRegistry
 from miniclaw.tools.types import ToolContext
+
+ARGUMENT_PREVIEW_LIMIT = 2000
+
+
+def arguments_preview(
+    arguments: dict[str, object],
+    redactor: Redactor,
+    *,
+    limit: int = ARGUMENT_PREVIEW_LIMIT,
+) -> str:
+    """Render tool arguments for a human approver.
+
+    The approver has to see what they are approving, so the arguments are shown
+    as JSON; known secrets and sensitive keys are masked and the size is capped.
+    """
+    text = json.dumps(
+        redactor.redact(arguments),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    if len(text) > limit:
+        return text[:limit] + f"…(+{len(text) - limit} chars)"
+    return text
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +143,7 @@ class AgentLoop:
         approval_provider: InMemoryApprovalProvider | None = None,
         trace_sinks: tuple[TraceSink, ...] = (),
         context_providers: tuple["ContextProvider", ...] = (),
+        argument_redactor: Redactor | None = None,
     ) -> None:
         self.provider = provider
         self.model = model
@@ -141,6 +167,7 @@ class AgentLoop:
         self.approval_provider = approval_provider
         self.trace_sinks = trace_sinks
         self.context_providers = context_providers
+        self.argument_redactor = argument_redactor or Redactor()
 
     async def run(
         self,
@@ -376,7 +403,9 @@ class AgentLoop:
                                 run_id,
                                 call.id,
                                 call.name,
-                                "<redacted>",
+                                arguments_preview(
+                                    call.arguments, self.argument_redactor
+                                ),
                                 registered.spec.capabilities,
                                 evaluation.reason,
                             )

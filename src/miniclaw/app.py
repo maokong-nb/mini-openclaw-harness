@@ -31,6 +31,7 @@ from miniclaw.memory.store import SqliteMemoryStore
 from miniclaw.model.base import ModelProvider
 from miniclaw.model.openai_compat import OpenAICompatibleClient
 from miniclaw.observability.metrics import metrics_from_events
+from miniclaw.observability.redaction import Redactor
 from miniclaw.observability.trace import JsonlTraceSink
 from miniclaw.paths import MiniClawPaths
 from miniclaw.permissions.approval import (
@@ -746,6 +747,7 @@ async def create_app(
             approval_provider=resolved_approval,
             trace_sinks=(trace_sink,),
             context_providers=context_providers,
+            argument_redactor=Redactor(trace_secrets),
         )
         # Scheduled work runs without a human, so it gets its own loop whose
         # approval provider denies anything the policy wants to ask about.
@@ -774,6 +776,7 @@ async def create_app(
             approval_provider=UnattendedApprovalProvider(unattended_approved_tools),
             trace_sinks=(trace_sink,),
             context_providers=context_providers,
+            argument_redactor=Redactor(trace_secrets),
         )
         scheduler_runtime = SchedulerRuntime(
             scheduler,

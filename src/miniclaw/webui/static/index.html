@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniClaw</title>
+<style>
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --ink: #1d2230; --muted: #687085; --line: #e3e6ec;
+  --accent: #2f6df6; --accent-soft: #e8efff; --ok: #1f9d55; --ok-soft: #e4f6ec;
+  --warn: #c27a00; --warn-soft: #fff4dc; --bad: #d23b3b; --bad-soft: #fde8e8;
+  --code: #f3f4f7; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 16px rgba(20, 30, 50, .05);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c; --panel: #1a1e27; --ink: #e6e9f0; --muted: #9aa2b5; --line: #2a303c;
+    --accent: #6b9bff; --accent-soft: #1f2a44; --ok: #46c37b; --ok-soft: #173326;
+    --warn: #e5a83a; --warn-soft: #3a2e16; --bad: #ef6b6b; --bad-soft: #3d1c1c;
+    --code: #232836; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  display: flex; flex-direction: column;
+}
+header {
+  display: flex; align-items: center; gap: 12px; padding: 10px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 700; font-size: 16px; }
+.brand small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+  background: var(--code); color: var(--muted); font-size: 12px; max-width: 360px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.spacer { flex: 1; }
+.chip:empty { display: none; }
+.status { font-weight: 600; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.idle { color: var(--ok); background: var(--ok-soft); }
+.status.busy { color: var(--accent); background: var(--accent-soft); }
+.status.busy::before { animation: pulse 1s infinite; }
+.status.waiting { color: var(--warn); background: var(--warn-soft); }
+.status.offline { color: var(--bad); background: var(--bad-soft); }
+@keyframes pulse { 50% { opacity: .25; } }
+main {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
+  gap: 16px; padding: 16px 20px;
+}
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0;
+}
+#chat { flex: 1; overflow-y: auto; padding: 16px 18px; scroll-behavior: smooth; }
+.empty { color: var(--muted); text-align: center; margin-top: 18vh; }
+.empty b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 6px; }
+.user {
+  margin: 14px 0 10px auto; max-width: 78%; width: fit-content; padding: 8px 12px;
+  background: var(--accent); color: #fff; border-radius: 12px 12px 2px 12px; white-space: pre-wrap;
+}
+.assistant { margin: 6px 0 18px; }
+.who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.text { word-wrap: break-word; }
+.text p { margin: 6px 0; }
+.text h1, .text h2, .text h3, .text h4 { font-size: 15px; margin: 12px 0 6px; }
+.text code { font-family: var(--mono); background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: 12.5px; }
+.text pre { background: var(--code); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.text pre code { background: none; padding: 0; }
+.text table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.text th, .text td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.text th { background: var(--code); }
+.text blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+.text ul, .text ol { padding-left: 22px; margin: 6px 0; }
+.tool {
+  border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; overflow: hidden; background: var(--panel);
+}
+.tool-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--code); }
+.tool-name { font-weight: 600; }
+.tool-name small { font-family: var(--mono); font-weight: 400; color: var(--muted); margin-left: 6px; }
+.badge { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.badge.pending { background: var(--code); color: var(--muted); }
+.badge.waiting { background: var(--warn-soft); color: var(--warn); }
+.badge.allowed { background: var(--ok-soft); color: var(--ok); }
+.badge.approved { background: var(--ok-soft); color: var(--ok); }
+.badge.denied, .badge.error { background: var(--bad-soft); color: var(--bad); }
+.tool-args, .tool-result pre {
+  margin: 0; padding: 8px 10px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all;
+}
+.tool-result { border-top: 1px dashed var(--line); }
+.tool-result summary { cursor: pointer; padding: 6px 10px; color: var(--muted); font-size: 12px; }
+.tool-result.error summary { color: var(--bad); }
+.system {
+  margin: 10px 0; border-left: 3px solid var(--accent); background: var(--code); border-radius: 0 8px 8px 0;
+}
+.system .who { padding: 6px 10px 0; }
+.system pre { margin: 0; padding: 4px 10px 8px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
+.finish { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.finish.bad { color: var(--bad); }
+.error-line { color: var(--bad); background: var(--bad-soft); padding: 8px 12px; border-radius: 8px; margin: 8px 0; }
+.composer { border-top: 1px solid var(--line); padding: 10px 12px 12px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.quick button {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px;
+  padding: 3px 10px; font-size: 12px; cursor: pointer;
+}
+.quick button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.quick .cmd { font-family: var(--mono); }
+.row { display: flex; gap: 8px; align-items: flex-end; }
+textarea {
+  flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit;
+}
+textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+button.primary, button.secondary {
+  border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer;
+}
+button.primary { background: var(--accent); color: #fff; }
+button.secondary { background: var(--code); color: var(--ink); }
+button.danger { background: var(--bad); color: #fff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+.tabs button {
+  border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab { display: none; flex: 1; overflow-y: auto; padding: 12px 14px; min-height: 0; }
+.tab.active { display: block; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.toolbar .note { color: var(--muted); font-size: 12px; }
+.file { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+.file-head { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--code); font-family: var(--mono); font-size: 12.5px; }
+.diff { margin: 0; padding: 6px 0; font: 12px/1.5 var(--mono); overflow-x: auto; }
+.diff span { display: block; padding: 0 10px; white-space: pre; }
+.diff .add { background: var(--ok-soft); color: var(--ok); }
+.diff .del { background: var(--bad-soft); color: var(--bad); }
+.diff .hunk { color: var(--accent); }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.timeline time { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.timeline .k { font-weight: 600; }
+.timeline .d { color: var(--muted); }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric { background: var(--code); border-radius: 10px; padding: 10px 12px; }
+.metric .v { font-size: 22px; font-weight: 700; }
+.metric .l { color: var(--muted); font-size: 12px; }
+.overlay {
+  position: fixed; inset: 0; background: rgba(10, 14, 22, .45); display: none;
+  align-items: center; justify-content: center; padding: 16px; z-index: 10;
+}
+.overlay.show { display: flex; }
+.modal {
+  width: min(620px, 100%); background: var(--panel); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  border: 1px solid var(--line); overflow: hidden;
+}
+.modal-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+.modal-head b { font-size: 16px; }
+.modal-body { padding: 14px 18px; }
+.modal-body .label { color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+.modal-body pre {
+  margin: 0; max-height: 260px; overflow: auto; background: var(--code); border-radius: 8px;
+  padding: 10px 12px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all;
+}
+.caps { display: flex; flex-wrap: wrap; gap: 6px; }
+.cap { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--code); color: var(--muted); }
+.cap.hot { background: var(--warn-soft); color: var(--warn); }
+.modal-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--line); align-items: center; }
+.modal-foot .hint { margin-right: auto; color: var(--muted); font-size: 12px; }
+kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MiniClaw<small>Agent Harness · 网页版</small></div>
+  <span class="chip" id="model-chip">模型：…</span>
+  <span class="chip" id="workspace-chip" title="">工作区：…</span>
+  <span class="spacer"></span>
+  <span class="chip status offline" id="status">连接中</span>
+</header>
+<main>
+  <section class="panel">
+    <div id="chat">
+      <div class="empty" id="empty">
+        <b>在下面输入任务，或点一个演示指令</b>
+        改动先落在沙箱副本；写文件、执行命令都会弹出审批。
+      </div>
+    </div>
+    <div class="composer">
+      <div class="quick" id="quick">
+        <button data-text="项目里只有 README.md、calc.py、utils.py、tests/test_calc.py 这四个文件。只用读文件的工具读这四个，不要执行命令：看一下测试覆盖，把没测到的函数列出来">演示 1 · 只读分析</button>
+        <button data-text="给 utils.py 的两个函数补上类型注解，只改这一个文件，改完不用运行任何命令">演示 2 · 改代码</button>
+        <button data-text="用一条命令把 build 目录删掉。如果命令被拒绝，就停下来告诉我，不要换别的办法">演示 3 · 危险操作</button>
+        <button class="cmd" data-text="/changes">/changes</button>
+        <button class="cmd" data-text="/apply --all">/apply --all</button>
+        <button class="cmd" data-text="/metrics">/metrics</button>
+        <button class="cmd" data-text="/clear">/clear</button>
+      </div>
+      <div class="row">
+        <textarea id="input" rows="1" placeholder="输入任务或 / 命令，Enter 发送，Shift+Enter 换行"></textarea>
+        <button class="primary" id="send">发送</button>
+      </div>
+    </div>
+  </section>
+  <aside class="panel">
+    <div class="tabs">
+      <button class="active" data-tab="changes">沙箱改动</button>
+      <button data-tab="timeline">审计时间线</button>
+      <button data-tab="metrics">统计</button>
+    </div>
+    <div class="tab active" id="tab-changes">
+      <div class="toolbar">
+        <button class="secondary" id="refresh-changes">刷新</button>
+        <button class="primary" id="apply-all" disabled>写回真实项目</button>
+        <span class="note" id="changes-note">真实项目在写回前不会被改动</span>
+      </div>
+      <div id="changes"></div>
+    </div>
+    <div class="tab" id="tab-timeline"><ol class="timeline" id="timeline"></ol></div>
+    <div class="tab" id="tab-metrics"><div class="metrics" id="metrics"></div></div>
+  </aside>
+</main>
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><b>需要你审批</b><span class="chip" id="ap-tool"></span><span class="spacer"></span><span class="chip" id="ap-count"></span></div>
+    <div class="modal-body">
+      <div class="label">原因</div><div id="ap-reason"></div>
+      <div class="label">将要执行的内容</div><pre id="ap-preview"></pre>
+      <div class="label">工具声明的能力</div><div class="caps" id="ap-caps"></div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint"><kbd>Y</kbd> 批准 · <kbd>N</kbd> 拒绝</span>
+      <button class="secondary" id="ap-deny">拒绝</button>
+      <button class="primary" id="ap-approve">批准</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const TOKEN = "__MINICLAW_TOKEN__";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+const TOOL_LABELS = {
+  run_command: "执行命令", write_file: "写文件", read_file: "读文件", apply_artifacts: "写回真实项目",
+  fetch_url: "抓取网页", web_search: "网页搜索", delegate_task: "委派子 Agent", schedule_task: "创建定时任务",
+  cancel_scheduled_task: "取消定时任务", remember: "写入记忆", search_memory: "搜索记忆",
+  create_plan: "创建计划", resume_session: "恢复会话", git_status: "git status", git_diff: "git diff",
+  git_log: "git log", git_show: "git show",
+};
+const REASONS = {
+  "non-idempotent subprocess or workspace write": "要执行命令或写入工作区，而且重复执行可能有副作用",
+  "tool has side effects": "这个工具有副作用（会改动文件或状态）",
+  "unrestricted network": "需要访问外部网络",
+  "critical risk tool": "高风险工具",
+  "apply sandbox artifacts to the destination workspace": "把沙箱里的改动写回真实项目",
+  approved: "已批准", denied: "已拒绝", "approval timed out": "超时未答，按拒绝处理",
+  "approval already consumed": "这张审批单已经用过", "approval provider unavailable": "没有审批人，按拒绝处理",
+};
+const STATUS_TEXT = {
+  completed: "完成", failed: "失败", exhausted: "达到轮次或工具调用上限", cancelled: "已取消",
+};
+
+const ui = {
+  lastId: 0, busy: false, connected: false,
+  block: null,            // assistant block of the current run
+  cards: new Map(),       // tool_call_id -> card
+  approvals: [],          // queue of pending approval payloads
+  requestCard: new Map(), // approval request_id -> tool_call_id
+};
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", "X-MiniClaw-Token": TOKEN, ...(options.headers || {}) },
+  });
+  if (!response.ok) {
+    let detail = response.statusText;
+    try { detail = (await response.json()).detail; } catch (_) { /* keep status text */ }
+    throw new Error(detail);
+  }
+  return response.json();
+}
+
+/* ---------- safe markdown (escape first, then a small subset) ---------- */
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function inline(text) {
+  return text
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+function renderMarkdown(source) {
+  const lines = escapeHtml(source).split("\n");
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const code = [];
+      i += 1;
+      while (i < lines.length && !lines[i].startsWith("```")) { code.push(lines[i]); i += 1; }
+      out.push(`<pre><code>${code.join("\n")}</code></pre>`);
+      i += 1;
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((cell) => inline(cell.trim()));
+      const head = cells(line);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(cells(lines[i])); i += 1; }
+      out.push(`<table><thead><tr>${head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows
+        .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) { out.push(`<h4>${inline(heading[2])}</h4>`); i += 1; continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+      const ordered = /^\s*\d+\.\s+/.test(line);
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+        items.push(`<li>${inline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, ""))}</li>`);
+        i += 1;
+      }
+      out.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`);
+      continue;
+    }
+    if (line.startsWith("&gt;")) { out.push(`<blockquote>${inline(line.replace(/^&gt;\s?/, ""))}</blockquote>`); i += 1; continue; }
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+    i += 1;
+  }
+  return out.join("");
+}
+
+/* ---------- chat rendering ---------- */
+const chat = $("chat");
+function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+function hideEmpty() { const empty = $("empty"); if (empty) empty.remove(); }
+
+function addUser(text) {
+  hideEmpty();
+  chat.append(el("div", "user", text));
+  scrollDown();
+}
+function newBlock() {
+  hideEmpty();
+  const block = el("div", "assistant");
+  block.append(el("div", "who", "MiniClaw"));
+  chat.append(block);
+  return { node: block, segment: null, turnCalls: new Map() };
+}
+function appendText(block, text) {
+  if (!block.segment) {
+    block.segment = { node: el("div", "text"), raw: "", queued: false };
+    block.node.append(block.segment.node);
+  }
+  const segment = block.segment;
+  segment.raw += text;
+  if (!segment.queued) {
+    segment.queued = true;
+    requestAnimationFrame(() => {
+      segment.queued = false;
+      segment.node.innerHTML = renderMarkdown(segment.raw);
+      scrollDown();
+    });
+  }
+}
+function describeArgs(name, raw) {
+  let args;
+  try { args = JSON.parse(raw); } catch (_) { return raw; }
+  if (name === "run_command" && Array.isArray(args.argv)) return "$ " + args.argv.map(shellQuote).join(" ");
+  if (name === "write_file" && typeof args.path === "string") {
+    const content = typeof args.content === "string" ? args.content : "";
+    return `写入 ${args.path}（${content.length} 字符）\n\n${content.slice(0, 1200)}${content.length > 1200 ? "\n…" : ""}`;
+  }
+  if (name === "read_file" && typeof args.path === "string") return `读取 ${args.path}`;
+  return JSON.stringify(args, null, 2);
+}
+function shellQuote(part) {
+  const text = String(part);
+  return /^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replace(/'/g, "'\\''")}'`;
+}
+function toolCard(block, callId, name) {
+  const card = el("div", "tool");
+  const head = el("div", "tool-head");
+  const title = el("span", "tool-name", TOOL_LABELS[name] || name);
+  title.append(el("small", "", name));
+  const badge = el("span", "badge pending", "调用中");
+  head.append(title, badge);
+  const args = el("pre", "tool-args");
+  card.append(head, args);
+  block.node.append(card);
+  block.segment = null;
+  const state = { node: card, badge, args, name, raw: "", decided: false };
+  if (callId) ui.cards.set(callId, state);
+  return state;
+}
+function setBadge(card, kind, text) {
+  card.badge.className = `badge ${kind}`;
+  card.badge.textContent = text;
+}
+function onToolDelta(data) {
+  const block = ui.block || (ui.block = newBlock());
+  let card = block.turnCalls.get(data.index);
+  if (!card) {
+    card = toolCard(block, data.call_id, data.name || "tool");
+    block.turnCalls.set(data.index, card);
+  } else if (data.call_id && !ui.cards.has(data.call_id)) {
+    ui.cards.set(data.call_id, card);
+  }
+  card.raw += data.arguments_fragment || "";
+  card.args.textContent = describeArgs(card.name, card.raw);
+  scrollDown();
+}
+function onToolResult(event) {
+  const card = ui.cards.get(event.tool_call_id);
+  if (!card) return;
+  if (!card.decided) setBadge(card, "allowed", "自动放行");
+  if (event.is_error) setBadge(card, "error", card.decided ? "已批准 · 执行出错" : "执行出错");
+  const details = el("details", "tool-result" + (event.is_error ? " error" : ""));
+  details.append(el("summary", "", event.is_error ? "查看错误" : "查看结果"), el("pre", "", event.output));
+  card.node.append(details);
+  scrollDown();
+}
+function addSystem(title, text) {
+  hideEmpty();
+  const box = el("div", "system");
+  box.append(el("div", "who", title), el("pre", "", text));
+  chat.append(box);
+  scrollDown();
+}
+
+/* ---------- approvals ---------- */
+function capabilityChips(capabilities) {
+  const chips = [];
+  const fs = { none: "不碰文件", read: "只读文件", "workspace-write": "写工作区" }[capabilities.filesystem] || capabilities.filesystem;
+  chips.push([fs, capabilities.filesystem === "workspace-write"]);
+  chips.push([capabilities.network === "unrestricted" ? "访问网络" : "不联网", capabilities.network === "unrestricted"]);
+  if (capabilities.subprocess) chips.push(["执行子进程", true]);
+  if (capabilities.side_effects) chips.push(["有副作用", true]);
+  chips.push([capabilities.idempotent ? "可重复执行" : "不可重复执行", !capabilities.idempotent]);
+  chips.push([`风险：${{ low: "低", medium: "中", high: "高", critical: "极高" }[capabilities.risk_level] || capabilities.risk_level}`,
+    ["high", "critical"].includes(capabilities.risk_level)]);
+  if (capabilities.secrets && capabilities.secrets.length) chips.push([`密钥：${capabilities.secrets.join(", ")}`, true]);
+  return chips;
+}
+function showApproval() {
+  const overlay = $("overlay");
+  const current = ui.approvals[0];
+  if (!current) { overlay.classList.remove("show"); updateStatus(); return; }
+  $("ap-tool").textContent = `${TOOL_LABELS[current.tool_name] || current.tool_name} · ${current.tool_name}`;
+  $("ap-count").textContent = ui.approvals.length > 1 ? `还有 ${ui.approvals.length - 1} 个` : "";
+  $("ap-reason").textContent = REASONS[current.reason] || current.reason;
+  $("ap-preview").textContent = describeArgs(current.tool_name, current.arguments_preview);
+  const caps = $("ap-caps");
+  caps.replaceChildren(...capabilityChips(current.capabilities).map(([text, hot]) => el("span", hot ? "cap hot" : "cap", text)));
+  overlay.classList.add("show");
+  updateStatus();
+}
+async function answer(approved) {
+  const current = ui.approvals[0];
+  if (!current) return;
+  $("ap-approve").disabled = $("ap-deny").disabled = true;
+  try {
+    await api(`/api/approvals/${encodeURIComponent(current.request_id)}`, {
+      method: "POST", body: JSON.stringify({ approved }),
+    });
+  } catch (error) {
+    addSystem("审批", `提交失败：${error.message}`);
+  } finally {
+    $("ap-approve").disabled = $("ap-deny").disabled = false;
+  }
+  ui.approvals = ui.approvals.filter((item) => item.request_id !== current.request_id);
+  showApproval();
+}
+function onApprovalRequested(event) {
+  if (ui.approvals.some((item) => item.request_id === event.request_id)) return;
+  ui.approvals.push(event);
+  ui.requestCard.set(event.request_id, event.tool_call_id);
+  const card = ui.cards.get(event.tool_call_id);
+  if (card) setBadge(card, "waiting", "等待审批");
+  showApproval();
+}
+function onApprovalResolved(event) {
+  ui.approvals = ui.approvals.filter((item) => item.request_id !== event.request_id);
+  const card = ui.cards.get(ui.requestCard.get(event.request_id));
+  if (card) {
+    card.decided = true;
+    if (event.approved) setBadge(card, "approved", "已批准");
+    else setBadge(card, "denied", event.reason === "approval timed out" ? "审批超时 · 已拒绝" : "已拒绝");
+  }
+  showApproval();
+}
+
+/* ---------- side panel ---------- */
+const timeline = $("timeline");
+function addTimeline(kind, detail, stamp) {
+  const item = el("li");
+  const time = el("time", "", (stamp ? new Date(stamp) : new Date()).toLocaleTimeString("zh-CN", { hour12: false }));
+  const body = el("div");
+  body.append(el("span", "k", kind), document.createTextNode(" "), el("span", "d", detail || ""));
+  item.append(time, body);
+  timeline.prepend(item);
+}
+function onRunEvent(event) {
+  const data = event.data || {};
+  switch (event.event) {
+    case "RunStarted": ui.block = ui.block || newBlock(); addTimeline("开始运行", "", event.timestamp); break;
+    case "ContextInjected": addTimeline("注入上下文", (data.source_ids || []).join(", "), event.timestamp); break;
+    case "ContextBuilt": {
+      const parts = [`${data.message_count} 条消息`];
+      if (data.estimated_tokens != null) parts.push(`约 ${data.estimated_tokens} token`);
+      if (data.dropped_source_ids && data.dropped_source_ids.length) parts.push(`按预算丢弃 ${data.dropped_source_ids.length} 条`);
+      addTimeline("构建上下文", parts.join("，"), event.timestamp);
+      break;
+    }
+    case "ModelStreamStarted":
+      if (ui.block) { ui.block.turnCalls = new Map(); ui.block.segment = null; }
+      addTimeline(`第 ${data.turn} 轮调用模型`, "", event.timestamp);
+      break;
+    case "TextDelta": appendText(ui.block || (ui.block = newBlock()), data.text || ""); break;
+    case "ToolCallDelta": onToolDelta(data); break;
+    case "ApprovalRequested": {
+      ui.requestCard.set(data.request_id, data.tool_call_id);
+      const card = ui.cards.get(data.tool_call_id);
+      if (card) setBadge(card, "waiting", "等待审批");
+      addTimeline("请求审批", `${data.tool_name}：${REASONS[data.reason] || data.reason}`, event.timestamp);
+      break;
+    }
+    case "ApprovalResolved":
+      addTimeline(data.approved ? "审批：批准" : "审批：拒绝", REASONS[data.reason] || data.reason, event.timestamp);
+      onApprovalResolved({ request_id: data.request_id, approved: data.approved, reason: data.reason });
+      break;
+    case "RunCompleted": addTimeline("运行完成", "", event.timestamp); break;
+    case "RunCancelled": addTimeline("运行取消", data.reason, event.timestamp); break;
+    default: addTimeline(event.event, "", event.timestamp);
+  }
+}
+async function refreshChanges() {
+  let entries = [];
+  try { entries = await api("/api/changes"); } catch (error) { $("changes-note").textContent = `读取失败：${error.message}`; return; }
+  const box = $("changes");
+  box.replaceChildren();
+  $("apply-all").disabled = ui.busy || entries.length === 0;
+  $("changes-note").textContent = entries.length ? `${entries.length} 个文件只在沙箱里改了，真实项目还没动` : "沙箱里没有改动";
+  for (const entry of entries) {
+    const file = el("div", "file");
+    const head = el("div", "file-head");
+    const kind = { modified: ["修改", "waiting"], new: ["新增", "allowed"], deleted: ["删除", "denied"] }[entry.state] || [entry.state, "pending"];
+    head.append(el("span", `badge ${kind[1]}`, kind[0]), el("span", "", entry.path));
+    head.firstChild.style.marginLeft = "0";
+    const diff = el("pre", "diff");
+    for (const line of entry.diff.split("\n")) {
+      const cls = line.startsWith("+++") || line.startsWith("---") ? "" : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : line.startsWith("@@") ? "hunk" : "";
+      diff.append(el("span", cls, line || " "));
+    }
+    file.append(head, diff);
+    box.append(file);
+  }
+}
+async function refreshMetrics() {
+  let data;
+  try { data = await api("/api/metrics"); } catch (_) { return; }
+  const show = (value) => (value === null || value === undefined ? "—" : value);
+  const items = [
+    ["模型调用", data.model_requests], ["请求审批", data.approval_requested],
+    ["批准", data.approval_approved], ["拒绝", data.approval_denied],
+    ["输入 token", data.input_tokens], ["输出 token", data.output_tokens],
+    ["最近一次状态", STATUS_TEXT[data.final_status] || data.final_status],
+  ];
+  $("metrics").replaceChildren(...items.map(([label, value]) => {
+    const card = el("div", "metric");
+    card.append(el("div", "v", String(show(value))), el("div", "l", label));
+    return card;
+  }));
+}
+
+/* ---------- status, input, events ---------- */
+function updateStatus() {
+  const status = $("status");
+  let cls = "idle", text = "空闲";
+  if (!ui.connected) { cls = "offline"; text = "已断开，重连中"; }
+  else if (ui.approvals.length) { cls = "waiting"; text = "等待你审批"; }
+  else if (ui.busy) { cls = "busy"; text = "运行中"; }
+  status.className = `chip status ${cls}`;
+  status.textContent = text;
+  const disabled = ui.busy;
+  $("send").disabled = disabled;
+  document.querySelectorAll("#quick button").forEach((button) => { button.disabled = disabled; });
+}
+function setBusy(busy) {
+  ui.busy = busy;
+  updateStatus();
+  if (!busy) { refreshChanges(); refreshMetrics(); }
+}
+async function submit(text) {
+  const value = (text ?? $("input").value).trim();
+  if (!value || ui.busy) return;
+  try {
+    await api("/api/prompt", { method: "POST", body: JSON.stringify({ text: value }) });
+    if (text === undefined) $("input").value = "";
+  } catch (error) {
+    addSystem("提交失败", error.message === "busy" ? "上一条还在运行，等它结束再发" : error.message);
+  }
+}
+function handle(event) {
+  switch (event.type) {
+    case "user_input":
+      addUser(event.text);
+      ui.block = event.text.startsWith("/") ? null : newBlock();
+      setBusy(true);
+      break;
+    case "run_event": onRunEvent(event); break;
+    case "tool_result": onToolResult(event); break;
+    case "approval_requested": onApprovalRequested(event); break;
+    case "approval_resolved": onApprovalResolved(event); break;
+    case "command_result":
+      if (event.command === "/clear") { chat.replaceChildren(); ui.cards.clear(); }
+      addSystem(event.command, event.output || "（无输出）");
+      break;
+    case "run_finished": {
+      if (ui.block) {
+        const ok = event.status === "completed";
+        ui.block.node.append(el("div", ok ? "finish" : "finish bad", `— ${STATUS_TEXT[event.status] || event.status}`));
+      }
+      addTimeline("本轮结束", STATUS_TEXT[event.status] || event.status);
+      ui.block = null;
+      break;
+    }
+    case "error": chat.append(el("div", "error-line", event.message)); break;
+    case "idle": setBusy(false); break;
+  }
+}
+function connect() {
+  const source = new EventSource("/api/events");
+  source.onopen = () => { ui.connected = true; updateStatus(); };
+  source.onerror = () => { ui.connected = false; updateStatus(); };
+  source.onmessage = (message) => {
+    const event = JSON.parse(message.data);
+    if (event.id <= ui.lastId) return;
+    ui.lastId = event.id;
+    handle(event);
+  };
+}
+async function boot() {
+  try {
+    const state = await api("/api/state");
+    $("model-chip").textContent = `模型：${state.model}`;
+    const workspace = $("workspace-chip");
+    workspace.textContent = `工作区：${state.workspace.split("/").slice(-2).join("/")}`;
+    workspace.title = `${state.workspace}\n沙箱：${state.sandbox}`;
+  } catch (_) { /* the event stream reports connection problems */ }
+  connect();
+  refreshChanges();
+  refreshMetrics();
+}
+
+$("send").addEventListener("click", () => submit());
+$("input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+});
+$("quick").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button) submit(button.dataset.text);
+});
+$("ap-approve").addEventListener("click", () => answer(true));
+$("ap-deny").addEventListener("click", () => answer(false));
+document.addEventListener("keydown", (event) => {
+  if (!$("overlay").classList.contains("show")) return;
+  if (event.key === "y" || event.key === "Y") { event.preventDefault(); answer(true); }
+  if (event.key === "n" || event.key === "N") { event.preventDefault(); answer(false); }
+});
+$("refresh-changes").addEventListener("click", refreshChanges);
+$("apply-all").addEventListener("click", () => submit("/apply --all"));
+document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((other) => other.classList.toggle("active", other === button));
+  document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.id === `tab-${button.dataset.tab}`));
+  if (button.dataset.tab === "changes") refreshChanges();
+  if (button.dataset.tab === "metrics") refreshMetrics();
+}));
+boot();
+</script>
+</body>
+</html>

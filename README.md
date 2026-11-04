@@ -103,6 +103,24 @@ miniclaw
 /help
 ```
 
+## 网页版（可选）
+
+同一个 Agent、同一套权限和沙箱，换成浏览器界面：审批变成弹窗，能看到要执行的命令和
+工具声明的能力；沙箱里的改动有差异对比，确认后一键写回；右侧是审计时间线和统计。
+
+```bash
+uv sync --extra web
+uv run miniclaw-web --workspace /path/to/your/project --open   # http://127.0.0.1:8765/
+```
+
+- 网页版没有改 Agent 核心：审批换成实现同一接口的 `WebApprovalProvider`，事件通过多挂
+  一个 trace sink 用 SSE 推到浏览器，输入仍然走 `run_prompt` / `handle_command`。
+- 只监听 127.0.0.1。每次启动生成一个令牌嵌在页面里，所有改变状态的请求都必须带上它
+  （防 CSRF：你打开的任何网页都能向本机发请求）；Host 不是本机的请求直接拒绝（防 DNS
+  rebinding）。
+- 审批 10 分钟没人答按拒绝处理；刷新页面会按事件 id 重放历史，未答的审批还在。
+- FastAPI 和 uvicorn 只在 `web` 可选依赖里，核心包仍然只依赖 httpx。
+
 ## 工具
 
 | 类别 | 工具 |
@@ -181,7 +199,7 @@ Inspect the git log before writing release notes.
 
 ```bash
 uv run ruff check .                                          # lint
-uv run pytest -q                                             # 516 tests
+uv run pytest -q                                             # 525 tests（网页版测试需 --extra web）
 bash scripts/smoke_offline.sh                                # 完整离线验收
 ```
 
@@ -198,6 +216,7 @@ CI 在 Linux 和 macOS 上跑 lint、测试、离线验收，并从构建出的 
 - Child Agent 与父共享同一 Provider 与 Sandbox，是权限隔离而非进程隔离
 - MCP 只实现 stdio 传输，没有 HTTP/SSE，也没有 resources/prompts
 - Scheduler 的跨进程认领依赖单个 SQLite 文件，不适用于多机部署
+- 网页版一次只处理一条输入，没有登录体系（只给本机用）；工具结果在执行完后整条推送
 - 没有浏览器自动化：`fetch_url` 抓取静态 HTML 并提取正文，不执行 JavaScript
 
 ## License

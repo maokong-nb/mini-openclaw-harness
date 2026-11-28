@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A handwritten agent harness with no framework dependency"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["httpx>=0.28,<0.29"]
+dependencies = ["httpx[socks]>=0.28,<0.29"]
 
 [project.optional-dependencies]
 dev = [

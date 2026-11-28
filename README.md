@@ -57,20 +57,22 @@ terminal input
 ## 安装
 
 ```bash
-git clone <repo-url> miniclaw
+git clone https://github.com/maokong-nb/mini-openclaw-harness.git miniclaw
 cd miniclaw
 uv python install 3.12
-uv sync --extra dev --python 3.12
+uv sync --locked --extra dev --python 3.12
 ```
 
 ## 先离线试一下（零成本，不需要 API Key）
 
 ```bash
-uv run python examples/full_agent_flow.py --fake
+uv run --locked python examples/full_agent_flow.py --fake
 ```
 
 用脚本化的假模型跑完整链路：加载 Skill → 生成计划 → 委派子 Agent → 写文件 →
 高危命令被权限拒绝 → 存记忆 → 调度任务 → 写 trace → 沙箱产物显式应用。
+
+终端会先显示 `source unchanged before apply: yes`，确认写回后显示 `applied artifacts: notes.txt`。
 
 ## 接真实模型
 
@@ -201,7 +203,7 @@ Inspect the git log before writing release notes.
 
 ```bash
 uv run ruff check .                                          # lint
-uv run pytest -q                                             # 525 tests（网页版测试需 --extra web）
+uv run --locked --extra dev --extra web pytest -q -rs         # 包含网页接口测试，列出跳过原因
 bash scripts/smoke_offline.sh                                # 完整离线验收
 ```
 

@@ -1,5 +1,7 @@
 # MiniClaw
 
+[运行验收记录、原始版本与此次改动](docs/verification.md) · [离线测试数据](docs/verification.json)
+
 一个手写的 Agent Harness —— 在终端里跑的通用任务 Agent，形态类似 Claude Code。
 
 不依赖任何 Agent 框架或厂商 SDK：Agent Loop、Tool Runtime、Context 预算、长期记忆、

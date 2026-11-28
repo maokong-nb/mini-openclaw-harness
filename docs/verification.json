@@ -1,0 +1,72 @@
+{
+  "verified_on": "2026-11-28",
+  "system": "Linux x86_64",
+  "python": "3.12.14",
+  "uv": "0.13.9",
+  "upstream_archive": "f1567a6463e4975b70ee1b35b6483ced2072dde4",
+  "upstream_integration_base": "2ba73250f18247c78df6ee2b114dc0e870387614",
+  "pytest": {
+    "archive_original": {
+      "collected": 517,
+      "passed": 474,
+      "failed": 42,
+      "errors": 0,
+      "skipped": 1
+    },
+    "archive_proxy_fix": {
+      "collected": 517,
+      "passed": 516,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "archive_with_http_tests": {
+      "collected": 519,
+      "passed": 518,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "upstream_main_with_fixes_and_web": {
+      "collected": 528,
+      "passed": 527,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 1
+    }
+  },
+  "skipped_reason": "Docker CLI unavailable",
+  "evals": {
+    "mode": "scripted offline",
+    "passed": 10,
+    "cases": [
+      "simple-streamed-answer",
+      "multi-delta-answer",
+      "completed-status",
+      "event-sequence",
+      "unicode-output",
+      "empty-output",
+      "newline-output",
+      "deterministic-one",
+      "deterministic-two",
+      "final-run-event"
+    ]
+  },
+  "wheel_cli": {
+    "entry": "installed miniclaw CLI",
+    "transport": "loopback HTTP/SSE fixture",
+    "requests": 2,
+    "tool": "read_file",
+    "verified_random_readback": true,
+    "exit_code": 0
+  },
+  "full_flow": {
+    "three_plan_tasks": true,
+    "denied_command": true,
+    "source_unchanged_before_apply": true,
+    "applied_notes": true,
+    "trace_written": true
+  },
+  "recovery_reused_execution": true,
+  "external_model_run": false
+}

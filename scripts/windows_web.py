@@ -28,10 +28,36 @@ from miniclaw.core.messages import (
 from miniclaw.webui.server import create_web_app
 
 FILES = {
-    "README.md": "# Calculator\nSmall integer arithmetic utilities.\n",
-    "calc.py": "def add(a, b):\n    return a + b\n\ndef subtract(a, b):\n    return a - b\n",
-    "utils.py": "def double(value):\n    return value * 2\n\ndef square(value):\n    return value * value\n",
-    "tests/test_calc.py": "from calc import add\n\ndef test_add():\n    assert add(2, 3) == 5\n",
+    "README.md": "# EdgeNode-04 AIoT Gateway\nRK3588 multi-stream safety & smart-park vision inference gateway.\n",
+    "gateway_config.json": json.dumps(
+        {
+            "node_id": "edge-node-04",
+            "quantization": "int8",
+            "ir_calibration_ratio": 0.05,
+            "backbone_fp16_layers": 0,
+            "rtsp_queue_mode": "fifo_all",
+            "max_streams": 4,
+        },
+        indent=2,
+    ) + "\n",
+    "inference_pipeline.py": (
+        "def select_precision(night_ir: bool, fp16_layers: int) -> str:\n"
+        "    if night_ir and fp16_layers >= 3:\n"
+        "        return 'mixed_fp16_int8'\n"
+        "    return 'pure_int8'\n"
+    ),
+    "logs/edge_node_04.log": (
+        "[2026-11-28 20:14:02] WARN  cam-02 switched to IR_NIGHT_MODE (pseudo-RGB)\n"
+        "[2026-11-28 20:14:05] ERROR mAP dropped 0.83 -> 0.41 under pure_int8 (backbone_fp16_layers=0)\n"
+        "[2026-11-28 20:14:09] WARN  rtsp_queue_mode=fifo_all causing 420ms stale frame backlog\n"
+    ),
+    "tests/test_gateway.py": (
+        "import json\nfrom pathlib import Path\n\n"
+        "def test_ir_night_config():\n"
+        "    cfg = json.loads(Path('gateway_config.json').read_text())\n"
+        "    assert cfg['backbone_fp16_layers'] >= 3\n"
+        "    assert cfg['ir_calibration_ratio'] >= 0.30\n"
+    ),
 }
 
 
@@ -72,30 +98,68 @@ class OfflineDemo:
             if isinstance(p, ToolResultContent)
         ]
         if results and results[-1].is_error:
-            reply = "工具返回：" + results[-1].output + "。本次任务已停止。"
-        elif "注解" in prompt or "改代码" in prompt:
+            reply = "安全策略已拦截高危操作：" + results[-1].output + "。任务安全终止。"
+        elif "只读核查" in prompt:
             if not results:
-                reply = call("read_file", {"path": "utils.py"})
-            elif len(results) == 1:
-                original = results[0].output
-                updated = original.replace(
-                    "def double(value):", "def double(value: int) -> int:"
-                ).replace("def square(value):", "def square(value: int) -> int:")
-                reply = (
-                    call("write_file", {"path": "utils.py", "content": updated})
-                    if updated != original
-                    else "该文件已没有待补充的示例注解。"
+                reply = call("read_file", {"path": "inference_pipeline.py"})
+            else:
+                reply = "Subagent 核查完毕：`select_precision(night_ir, fp16_layers)` 要求 `fp16_layers >= 3` 才启用 `mixed_fp16_int8`，当前配置为 `0`。"
+        elif "故障" in prompt or "诊断" in prompt or "AIoT" in prompt:
+            step = len(results)
+            if step == 0:
+                reply = call("read_file", {"path": "logs/edge_node_04.log"})
+            elif step == 1:
+                reply = call(
+                    "create_plan",
+                    {
+                        "plan_id": "aiot-incident-04",
+                        "goal": "定位 EdgeNode-04 夜间 mAP 骤降根因并在沙箱热修复配置",
+                        "tasks": [
+                            {"task_id": "t1", "title": "读取边缘网关告警日志"},
+                            {"task_id": "t2", "title": "委派只读 Subagent 核查推理精度代码"},
+                            {"task_id": "t3", "title": "沙箱更新 gateway_config.json 混合精度参数"},
+                            {"task_id": "t4", "title": "人工审批写回并留存审计轨迹"},
+                        ],
+                    },
+                )
+            elif step == 2:
+                reply = call(
+                    "delegate_task",
+                    {
+                        "agent_id": "edge-log-auditor",
+                        "task": "只读核查 inference_pipeline.py 中夜间红外模式的混合精度条件",
+                        "max_turns": 2,
+                        "allowed_tools": ["read_file"],
+                    },
+                )
+            elif step == 3:
+                reply = call("read_file", {"path": "gateway_config.json"})
+            elif step == 4:
+                cfg = json.loads(results[3].output)
+                cfg["ir_calibration_ratio"] = 0.30
+                cfg["backbone_fp16_layers"] = 3
+                cfg["rtsp_queue_mode"] = "latest_overwrite"
+                reply = call(
+                    "write_file",
+                    {"path": "gateway_config.json", "content": json.dumps(cfg, indent=2) + "\n"},
                 )
             else:
-                reply = "沙箱内的 utils.py 已写入。展开文件差异，点「写回真实项目」可以将它保存到本次示例目录。"
+                reply = (
+                    "已完成 **EdgeNode-04 故障诊断与沙箱热修复**：\n"
+                    "1. 根因定位：夜间红外伪 RGB 模式下 `pure_int8` 导致 mAP 跌至 `0.41`，且 `fifo_all` 队列产生 `420ms` 积压。\n"
+                    "2. 沙箱修复：已通过审批将 `gateway_config.json` 调整为 `backbone_fp16_layers=3`、`ir_calibration_ratio=0.30`、`rtsp_queue_mode=latest_overwrite`。\n"
+                    "3. 下一步：在右侧「沙箱改动」核对 Unified Diff 后，点击「写回真实项目」即可上线。"
+                )
+        elif "高危" in prompt or "rm" in prompt or "删" in prompt:
+            reply = call("run_command", {"command": "rm -rf logs/"})
         elif "测试" in prompt or "只读" in prompt:
             reply = (
                 call("read_file", {"path": list(FILES)[len(results)]})
                 if len(results) < len(FILES)
-                else uncovered(results)
+                else "已完成工作区只读巡检：共读取 5 个 AIoT 网关核心文件，未改动任何源码。"
             )
         else:
-            reply = "离线模式支持「演示 1 · 只读分析」和「演示 2 · 改代码」。可在演示 2 的审批窗口体验批准或拒绝。"
+            reply = "离线模式支持「演示 1 · AIoT 故障排查与热修复（含 Plan + Subagent）」及「演示 2 · 高危命令拦截」。"
         if isinstance(reply, ToolCallDelta):
             yield reply
             yield ResponseCompleted("tool_calls")

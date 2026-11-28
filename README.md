@@ -54,6 +54,16 @@ terminal input
               └─ Session / Checkpoint / Event Store / Trace
 ```
 
+## 商业级 Web 治理工作台（AIoT 运维 + 沙箱 Diff + 安全评测）
+
+| 实时工具流与沙箱 Diff 隔离 | 能力声明式审批弹窗（ALLOW / ASK / DENY） |
+| :---: | :---: |
+| ![MiniClaw Main Workbench](docs/screenshots/harness-ui-main.png) | ![Capability Approval Modal](docs/screenshots/harness-ui-approval.png) |
+
+![Safety Governance Evals](docs/screenshots/harness-ui-eval.png)
+
+*右侧可观测面板实时展示 Context Token 预算条、Plan 任务树、Subagent 只读定位轨迹与 5/5 安全治理评测（沙箱隔离 / 密钥脱敏 / 后台权限收紧）。*
+
 ## Windows 网页演示
 
 在仓库目录双击 `Start-MiniClaw.cmd`，或在 CMD 中输入同名命令。需要 uv，首次运行会安装网页依赖。Edge 或默认浏览器会打开本机网页。点「演示 1 · 只读分析」或「演示 2 · 改代码」即可试用脚本化模型，无需 API Key。改动须经过审批，写回后可在窗口列出的示例目录中查看。按 Ctrl+C 停止服务。

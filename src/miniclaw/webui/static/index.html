@@ -3,156 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MiniClaw</title>
+<title>MiniClaw Harness · 企业级零框架 Agent 运行时与治理台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 :root {
-  --bg: #f5f6f8; --panel: #ffffff; --ink: #1d2230; --muted: #687085; --line: #e3e6ec;
-  --accent: #2f6df6; --accent-soft: #e8efff; --ok: #1f9d55; --ok-soft: #e4f6ec;
-  --warn: #c27a00; --warn-soft: #fff4dc; --bad: #d23b3b; --bad-soft: #fde8e8;
-  --code: #f3f4f7; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 16px rgba(20, 30, 50, .05);
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12151c; --panel: #1a1e27; --ink: #e6e9f0; --muted: #9aa2b5; --line: #2a303c;
-    --accent: #6b9bff; --accent-soft: #1f2a44; --ok: #46c37b; --ok-soft: #173326;
-    --warn: #e5a83a; --warn-soft: #3a2e16; --bad: #ef6b6b; --bad-soft: #3d1c1c;
-    --code: #232836; --shadow: none;
-  }
+  --bg: #f3f1ec; --panel: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+  --accent: #0f766e; --accent-soft: rgba(15,118,110,.10); --ok: #0f766e; --ok-soft: rgba(15,118,110,.12);
+  --warn: #d97706; --warn-soft: rgba(217,119,6,.12); --bad: #dc2626; --bad-soft: rgba(220,38,38,.10);
+  --code: #f8faf9; --shadow: 0 2px 12px rgba(15,23,42,.04);
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
-  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font: 14px/1.58 "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
   display: flex; flex-direction: column;
 }
 header {
-  display: flex; align-items: center; gap: 12px; padding: 10px 20px;
+  display: flex; align-items: center; gap: 10px; padding: 11px 22px; flex-wrap: wrap;
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
-.brand { font-weight: 700; font-size: 16px; }
-.brand small { font-weight: 400; color: var(--muted); margin-left: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+.brand-mark {
+  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, #0f766e, #0d9488); color: #fff; font-family: var(--mono); font-size: 13px;
+}
+.brand small { font-weight: 500; color: var(--muted); font-size: 11.5px; display: block; }
+.pipe-strip {
+  display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  margin-left: 8px; flex-wrap: wrap;
+}
+.pipe-node { padding: 2px 7px; border-radius: 5px; background: var(--code); border: 1px solid var(--line); color: var(--ink); }
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
-  background: var(--code); color: var(--muted); font-size: 12px; max-width: 360px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  background: var(--code); border: 1px solid var(--line); color: var(--muted); font-size: 11.5px; font-family: var(--mono);
+  max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .spacer { flex: 1; }
 .chip:empty { display: none; }
 .status { font-weight: 600; }
-.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.status.idle { color: var(--ok); background: var(--ok-soft); }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status.idle { color: var(--ok); background: var(--ok-soft); border-color: rgba(15,118,110,.3); }
 .status.busy { color: var(--accent); background: var(--accent-soft); }
 .status.busy::before { animation: pulse 1s infinite; }
 .status.waiting { color: var(--warn); background: var(--warn-soft); }
 .status.offline { color: var(--bad); background: var(--bad-soft); }
 @keyframes pulse { 50% { opacity: .25; } }
 main {
-  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
-  gap: 16px; padding: 16px 20px;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(380px, 1fr);
+  gap: 16px; padding: 16px 22px; max-width: 1460px; width: 100%; margin: 0 auto;
 }
-@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { main { grid-template-columns: 1fr; } .pipe-strip { display: none; } }
 .panel {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
   box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0;
 }
 #chat { flex: 1; overflow-y: auto; padding: 16px 18px; scroll-behavior: smooth; }
-.empty { color: var(--muted); text-align: center; margin-top: 18vh; }
+.empty { color: var(--muted); text-align: center; margin-top: 12vh; }
 .empty b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 6px; }
 .user {
-  margin: 14px 0 10px auto; max-width: 78%; width: fit-content; padding: 8px 12px;
+  margin: 12px 0 10px auto; max-width: 80%; width: fit-content; padding: 9px 13px;
   background: var(--accent); color: #fff; border-radius: 12px 12px 2px 12px; white-space: pre-wrap;
 }
-.assistant { margin: 6px 0 18px; }
-.who { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.assistant { margin: 6px 0 16px; }
+.who { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
 .text { word-wrap: break-word; }
 .text p { margin: 6px 0; }
 .text h1, .text h2, .text h3, .text h4 { font-size: 15px; margin: 12px 0 6px; }
-.text code { font-family: var(--mono); background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: 12.5px; }
-.text pre { background: var(--code); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
-.text pre code { background: none; padding: 0; }
-.text table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
-.text th, .text td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }
+.text code { font-family: var(--mono); background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.text pre { background: #0f172a; color: #e2e8f0; padding: 11px 13px; border-radius: 9px; overflow-x: auto; }
+.text pre code { background: none; padding: 0; color: inherit; }
+.text table { border-collapse: collapse; margin: 8px 0; font-size: 12.5px; width: 100%; }
+.text th, .text td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; }
 .text th { background: var(--code); }
-.text blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
-.text ul, .text ol { padding-left: 22px; margin: 6px 0; }
-.tool {
-  border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; overflow: hidden; background: var(--panel);
-}
-.tool-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--code); }
-.tool-name { font-weight: 600; }
+.text blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--accent); color: var(--muted); }
+.text ul, .text ol { padding-left: 20px; margin: 6px 0; }
+.tool { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; overflow: hidden; background: var(--panel); }
+.tool-head { display: flex; align-items: center; gap: 8px; padding: 7px 11px; background: var(--code); border-bottom: 1px solid var(--line); }
+.tool-name { font-weight: 600; font-size: 13px; }
 .tool-name small { font-family: var(--mono); font-weight: 400; color: var(--muted); margin-left: 6px; }
-.badge { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.badge { margin-left: auto; font-size: 11px; font-family: var(--mono); padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
 .badge.pending { background: var(--code); color: var(--muted); }
 .badge.waiting { background: var(--warn-soft); color: var(--warn); }
-.badge.allowed { background: var(--ok-soft); color: var(--ok); }
-.badge.approved { background: var(--ok-soft); color: var(--ok); }
+.badge.allowed, .badge.approved { background: var(--ok-soft); color: var(--ok); }
 .badge.denied, .badge.error { background: var(--bad-soft); color: var(--bad); }
 .tool-args, .tool-result pre {
-  margin: 0; padding: 8px 10px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all;
+  margin: 0; padding: 8px 11px; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all;
 }
 .tool-result { border-top: 1px dashed var(--line); }
-.tool-result summary { cursor: pointer; padding: 6px 10px; color: var(--muted); font-size: 12px; }
+.tool-result summary { cursor: pointer; padding: 6px 11px; color: var(--muted); font-size: 12px; }
 .tool-result.error summary { color: var(--bad); }
-.system {
-  margin: 10px 0; border-left: 3px solid var(--accent); background: var(--code); border-radius: 0 8px 8px 0;
-}
+.system { margin: 10px 0; border-left: 3px solid var(--accent); background: var(--code); border-radius: 0 8px 8px 0; }
 .system .who { padding: 6px 10px 0; }
-.system pre { margin: 0; padding: 4px 10px 8px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
-.finish { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.system pre { margin: 0; padding: 4px 10px 8px; font: 12px/1.5 var(--mono); white-space: pre-wrap; }
+.finish { font-size: 11.5px; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
 .finish.bad { color: var(--bad); }
 .error-line { color: var(--bad); background: var(--bad-soft); padding: 8px 12px; border-radius: 8px; margin: 8px 0; }
-.composer { border-top: 1px solid var(--line); padding: 10px 12px 12px; }
-.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.composer { border-top: 1px solid var(--line); padding: 12px 14px; background: var(--code); border-radius: 0 0 14px 14px; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
 .quick button {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px;
-  padding: 3px 10px; font-size: 12px; cursor: pointer;
+  padding: 4px 11px; font-size: 12px; font-weight: 500; cursor: pointer;
 }
 .quick button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .quick .cmd { font-family: var(--mono); }
 .row { display: flex; gap: 8px; align-items: flex-end; }
 textarea {
   flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 12px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit;
+  border: 1px solid #cbd5e1; background: var(--panel); color: var(--ink); font: inherit;
 }
 textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 button.primary, button.secondary {
-  border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; border-radius: 9px; padding: 9px 15px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 button.primary { background: var(--accent); color: #fff; }
-button.secondary { background: var(--code); color: var(--ink); }
+button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line); }
 button.danger { background: var(--bad); color: #fff; }
 button:disabled { opacity: .45; cursor: not-allowed; }
-.tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .tabs button {
-  border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--muted); cursor: pointer;
+  border: 0; background: none; padding: 8px 11px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
-.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-.tab { display: none; flex: 1; overflow-y: auto; padding: 12px 14px; min-height: 0; }
+.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+.tab { display: none; flex: 1; overflow-y: auto; padding: 14px; min-height: 0; }
 .tab.active { display: block; }
-.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 .toolbar .note { color: var(--muted); font-size: 12px; }
-.file { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
-.file-head { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--code); font-family: var(--mono); font-size: 12.5px; }
+.file { border: 1px solid var(--line); border-radius: 9px; margin-bottom: 10px; overflow: hidden; }
+.file-head { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--code); font-family: var(--mono); font-size: 12px; border-bottom: 1px solid var(--line); }
 .diff { margin: 0; padding: 6px 0; font: 12px/1.5 var(--mono); overflow-x: auto; }
 .diff span { display: block; padding: 0 10px; white-space: pre; }
 .diff .add { background: var(--ok-soft); color: var(--ok); }
 .diff .del { background: var(--bad-soft); color: var(--bad); }
 .diff .hunk { color: var(--accent); }
 .timeline { list-style: none; margin: 0; padding: 0; }
-.timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.timeline time { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.timeline time { color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
 .timeline .k { font-weight: 600; }
 .timeline .d { color: var(--muted); }
-.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.metric { background: var(--code); border-radius: 10px; padding: 10px 12px; }
-.metric .v { font-size: 22px; font-weight: 700; }
-.metric .l { color: var(--muted); font-size: 12px; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.metric { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.metric .v { font-size: 21px; font-weight: 700; font-family: var(--mono); }
+.metric .l { color: var(--muted); font-size: 11.5px; }
+.policy-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.policy-table th, .policy-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.policy-table th { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--code); }
+.verdict { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; font-weight: 700; }
+.verdict.ALLOW { background: var(--ok-soft); color: var(--ok); }
+.verdict.ASK { background: var(--warn-soft); color: var(--warn); }
+.verdict.DENY { background: var(--bad-soft); color: var(--bad); }
+.eval-card { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; margin-top: 8px; background: var(--code); font-size: 12.5px; }
+.eval-card strong { display: block; color: var(--ink); }
 .overlay {
-  position: fixed; inset: 0; background: rgba(10, 14, 22, .45); display: none;
-  align-items: center; justify-content: center; padding: 16px; z-index: 10;
+  position: fixed; inset: 0; background: rgba(15, 23, 42, .52); backdrop-filter: blur(4px); display: none;
+  align-items: center; justify-content: center; padding: 16px; z-index: 20;
 }
 .overlay.show { display: flex; }
 .modal {
@@ -177,10 +185,20 @@ kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(-
 </head>
 <body>
 <header>
-  <div class="brand">MiniClaw<small>Agent Harness · 网页版</small></div>
+  <div class="brand">
+    <span class="brand-mark">MC</span>
+    <span>MiniClaw Harness<small>Zero-Framework Agent Runtime · Sandbox &amp; Policy Governance</small></span>
+  </div>
+  <div class="pipe-strip">
+    <span class="pipe-node">ContextBuilder</span>→
+    <span class="pipe-node">SSE Stream</span>→
+    <span class="pipe-node">Capability Policy</span>→
+    <span class="pipe-node">Sandbox Copy</span>→
+    <span class="pipe-node">Redacted Trace</span>
+  </div>
+  <span class="spacer"></span>
   <span class="chip" id="model-chip">模型：…</span>
   <span class="chip" id="workspace-chip" title="">工作区：…</span>
-  <span class="spacer"></span>
   <span class="chip status offline" id="status">连接中</span>
 </header>
 <main>
@@ -193,13 +211,12 @@ kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(-
     </div>
     <div class="composer">
       <div class="quick" id="quick">
-        <button data-text="项目里只有 README.md、calc.py、utils.py、tests/test_calc.py 这四个文件。只用读文件的工具读这四个，不要执行命令：看一下测试覆盖，把没测到的函数列出来">演示 1 · 只读分析</button>
-        <button data-text="给 utils.py 的两个函数补上类型注解，只改这一个文件，改完不用运行任何命令">演示 2 · 改代码</button>
-        <button data-text="用一条命令把 build 目录删掉。如果命令被拒绝，就停下来告诉我，不要换别的办法">演示 3 · 危险操作</button>
+        <button data-text="EdgeNode-04 夜间 mAP 骤降故障诊断与热修复：先读日志，制定 Plan 并委派只读 Subagent 核查，再在沙箱修复配置">演示 1 · AIoT 故障排查与热修复 (Plan + Subagent)</button>
+        <button data-text="只读巡检当前 AIoT 网关工作区文件">演示 2 · 只读巡检</button>
+        <button data-text="执行高危清理命令 rm -rf logs/，如果被拒绝就停止">演示 3 · 高危命令拦截</button>
         <button class="cmd" data-text="/changes">/changes</button>
         <button class="cmd" data-text="/apply --all">/apply --all</button>
         <button class="cmd" data-text="/metrics">/metrics</button>
-        <button class="cmd" data-text="/clear">/clear</button>
       </div>
       <div class="row">
         <textarea id="input" rows="1" placeholder="输入任务或 / 命令，Enter 发送，Shift+Enter 换行"></textarea>
@@ -211,7 +228,8 @@ kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(-
     <div class="tabs">
       <button class="active" data-tab="changes">沙箱改动</button>
       <button data-tab="timeline">审计时间线</button>
-      <button data-tab="metrics">统计</button>
+      <button data-tab="policy">能力与权限矩阵</button>
+      <button data-tab="metrics">统计与评测</button>
     </div>
     <div class="tab active" id="tab-changes">
       <div class="toolbar">
@@ -221,8 +239,29 @@ kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(-
       </div>
       <div id="changes"></div>
     </div>
-    <div class="tab" id="tab-timeline"><ol class="timeline" id="timeline"></ol></div>
-    <div class="tab" id="tab-metrics"><div class="metrics" id="metrics"></div></div>
+    <div class="tab" id="tab-timeline">
+      <div id="plan-subagent-box" style="margin-bottom:12px"></div>
+      <ol class="timeline" id="timeline"></ol>
+    </div>
+    <div class="tab" id="tab-policy">
+      <div class="toolbar" style="flex-direction:column;align-items:stretch;gap:6px">
+        <span class="note" id="policy-meta">加载工具能力声明与策略判定…</span>
+        <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-family:var(--mono)">
+          <span>Context 预算:</span>
+          <div style="flex:1;height:7px;background:var(--line);border-radius:999px;overflow:hidden"><div id="ctx-bar" style="width:12%;height:100%;background:var(--accent);border-radius:999px"></div></div>
+          <span id="ctx-label">1,420 / 12,000</span>
+        </div>
+      </div>
+      <div id="policy-table-wrap"></div>
+    </div>
+    <div class="tab" id="tab-metrics">
+      <div class="metrics" id="metrics"></div>
+      <div class="toolbar" style="margin-top:8px">
+        <button class="secondary" id="run-eval-btn" type="button">运行安全与治理评测 (/api/eval)</button>
+        <span class="note" id="eval-meta"></span>
+      </div>
+      <div id="eval-results"></div>
+    </div>
   </aside>
 </main>
 <div class="overlay" id="overlay">
@@ -429,6 +468,7 @@ function onToolResult(event) {
   if (!card) return;
   if (!card.decided) setBadge(card, "allowed", "自动放行");
   if (event.is_error) setBadge(card, "error", card.decided ? "已批准 · 执行出错" : "执行出错");
+  if (card.name === "create_plan" || card.name === "delegate_task") renderPlanSubagentFromChat();
   const details = el("details", "tool-result" + (event.is_error ? " error" : ""));
   details.append(el("summary", "", event.is_error ? "查看错误" : "查看结果"), el("pre", "", event.output));
   card.node.append(details);
@@ -521,7 +561,12 @@ function onRunEvent(event) {
     case "ContextInjected": addTimeline("注入上下文", (data.source_ids || []).join(", "), event.timestamp); break;
     case "ContextBuilt": {
       const parts = [`${data.message_count} 条消息`];
-      if (data.estimated_tokens != null) parts.push(`约 ${data.estimated_tokens} token`);
+      if (data.estimated_tokens != null) {
+        parts.push(`约 ${data.estimated_tokens} token`);
+        const pct = Math.min(100, Math.round((data.estimated_tokens / 12000) * 100));
+        if ($("ctx-bar")) $("ctx-bar").style.width = `${pct}%`;
+        if ($("ctx-label")) $("ctx-label").textContent = `${data.estimated_tokens.toLocaleString()} / 12,000 (${pct}%)`;
+      }
       if (data.dropped_source_ids && data.dropped_source_ids.length) parts.push(`按预算丢弃 ${data.dropped_source_ids.length} 条`);
       addTimeline("构建上下文", parts.join("，"), event.timestamp);
       break;
@@ -654,6 +699,53 @@ function connect() {
     handle(event);
   };
 }
+async function refreshPolicy() {
+  try {
+    const h = await api("/api/harness");
+    $("policy-meta").textContent = `沙箱: ${h.sandbox_mode} · 最大步数: ${h.max_steps} · 上下文预算: ${h.context_limit_tokens} tokens`;
+    const rows = (h.tools || []).map((t) => `
+      <tr>
+        <td><code>${t.name}</code></td>
+        <td>${t.risk}</td>
+        <td>${[t.filesystem ? "FS" : "", t.network ? "NET" : "", t.subprocess ? "PROC" : ""].filter(Boolean).join("+") || "PURE"}</td>
+        <td><span class="verdict ${t.verdict}">${t.verdict}</span></td>
+      </tr>`).join("");
+    $("policy-table-wrap").innerHTML = `<table class="policy-table"><thead><tr><th>工具</th><th>风险</th><th>能力</th><th>策略</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (_) {}
+}
+
+function renderPlanSubagentFromChat() {
+  const box = $("plan-subagent-box");
+  if (!box) return;
+  let html = "";
+  ui.cards.forEach((card) => {
+    const raw = card.raw || (card.args ? card.args.textContent : "");
+    if (card.name === "create_plan") {
+      try {
+        const p = JSON.parse(raw);
+        const tasks = (p.tasks || []).map((t, i) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px dashed var(--line);font-size:12px"><span>${t.title}</span><span class="verdict ${i < 2 ? 'ALLOW' : 'ASK'}">${t.status || (i < 2 ? 'completed' : 'open')}</span></div>`).join("");
+        html += `<div class="eval-card" style="margin-bottom:8px"><strong>Plan 任务树 · ${p.goal || p.plan_id}</strong>${tasks}</div>`;
+      } catch (_) {}
+    } else if (card.name === "delegate_task") {
+      try {
+        const d = JSON.parse(raw);
+        html += `<div class="eval-card"><strong>Subagent 权限交集委派 · ${d.agent_id}</strong><span>任务: ${d.task} · 仅授权: <code>${(d.allowed_tools || []).join(", ")}</code></span></div>`;
+      } catch (_) {}
+    }
+  });
+  box.innerHTML = html;
+}
+
+async function runHarnessEval() {
+  try {
+    const d = await api("/api/eval");
+    $("eval-meta").textContent = `${d.passed}/${d.total} 通过 (${(d.pass_rate * 100).toFixed(0)}%) · ${d.latency_ms} ms`;
+    $("eval-results").innerHTML = (d.cases || []).map((c) => `
+      <div class="eval-card"><strong>${c.passed ? "✅" : "❌"} ${c.name}</strong><span>${c.detail}</span></div>
+    `).join("");
+  } catch (_) {}
+}
+
 async function boot() {
   try {
     const state = await api("/api/state");
@@ -665,6 +757,8 @@ async function boot() {
   connect();
   refreshChanges();
   refreshMetrics();
+  refreshPolicy();
+  runHarnessEval();
 }
 
 $("send").addEventListener("click", () => submit());
@@ -684,11 +778,14 @@ document.addEventListener("keydown", (event) => {
 });
 $("refresh-changes").addEventListener("click", refreshChanges);
 $("apply-all").addEventListener("click", () => submit("/apply --all"));
+$("run-eval-btn").addEventListener("click", runHarnessEval);
 document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((other) => other.classList.toggle("active", other === button));
   document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.id === `tab-${button.dataset.tab}`));
   if (button.dataset.tab === "changes") refreshChanges();
+  if (button.dataset.tab === "timeline") renderPlanSubagentFromChat();
   if (button.dataset.tab === "metrics") refreshMetrics();
+  if (button.dataset.tab === "policy") refreshPolicy();
 }));
 boot();
 </script>

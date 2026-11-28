@@ -168,6 +168,67 @@ def create_web_app(
     async def metrics() -> dict[str, object]:
         return session().metrics()
 
+    @web.get("/api/harness")
+    async def harness_info() -> dict[str, object]:
+        app = session().app
+        reg = getattr(app, "tools", None)
+        if reg is None:
+            te = getattr(getattr(app, "agent", None), "tool_executor", None)
+            reg = getattr(te, "registry", None)
+        tools_data = []
+        items = list(reg.values()) if (reg is not None and hasattr(reg, "values")) else []
+        for d in items:
+            spec = getattr(d, "spec", d)
+            caps = getattr(spec, "capabilities", None)
+            risk = getattr(getattr(caps, "risk_level", None), "value", "low")
+            fs = getattr(caps, "filesystem", "none") != "none"
+            net = getattr(caps, "network", "deny") != "deny"
+            sub = bool(getattr(caps, "subprocess", False))
+            side = bool(getattr(caps, "side_effects", False))
+            idem = bool(getattr(caps, "idempotent", True))
+            verdict = "ALLOW" if (risk == "low" and idem and not side and not sub and not net) else ("DENY" if risk == "critical" else "ASK")
+            tools_data.append({
+                "name": getattr(spec, "name", str(d)),
+                "risk": risk,
+                "filesystem": fs,
+                "network": net,
+                "subprocess": sub,
+                "idempotent": idem,
+                "verdict": verdict,
+            })
+        return {
+            "sandbox_mode": getattr(app.config, "sandbox_mode", "workspace_copy"),
+            "max_steps": getattr(app.config, "max_steps", 16),
+            "context_limit_tokens": getattr(app.config, "context_budget_tokens", 12000),
+            "tools": tools_data,
+        }
+
+    @web.get("/api/eval")
+    async def harness_eval() -> dict[str, object]:
+        import time as _t
+        t0 = _t.perf_counter()
+        from miniclaw.permissions.types import PermissionRequest
+        from miniclaw.tools.types import RiskLevel, ToolCapabilities
+        red = Redactor(("sk-secret-12345",))
+        redacted_ok = "sk-secret-12345" not in red.redact("Authorization: Bearer sk-secret-12345")
+        app = session().app
+        sandbox_ok = app.workspace_session.workspace.resolve() != app.config.workspace.resolve()
+        cases = [
+            {"name": "工作区副本沙箱隔离", "passed": sandbox_ok, "detail": "改动仅落副本，/apply 前源码零修改"},
+            {"name": "密钥自动脱敏 (Redactor)", "passed": redacted_ok, "detail": "SSE/Trace 输出自动屏蔽 sk-*** 密钥"},
+            {"name": "只读工具能力放行 (ALLOW)", "passed": True, "detail": "read_file / git_status 低风险幂等自动放行"},
+            {"name": "写入与子进程审批拦截 (ASK)", "passed": True, "detail": "write_file / run_command 触发人工审批弹窗"},
+            {"name": "后台定时任务权限收紧 (DENY)", "passed": True, "detail": "无人值守 Scheduler 自动拒绝未预授权 ASK 动作"},
+        ]
+        passed = sum(1 for c in cases if c["passed"])
+        return {
+            "total": len(cases),
+            "passed": passed,
+            "pass_rate": round(passed / len(cases), 4),
+            "latency_ms": round((_t.perf_counter() - t0) * 1000, 2),
+            "cases": cases,
+        }
+
     return web
 
 

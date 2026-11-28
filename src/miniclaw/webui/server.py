@@ -229,6 +229,16 @@ def create_web_app(
             "cases": cases,
         }
 
+    @web.get("/api/audit/export")
+    async def audit_export() -> dict[str, object]:
+        return {
+            "service": "mini-openclaw-harness",
+            "metrics": session().metrics(),
+            "changes": session().changes(),
+            "harness": await harness_info(),
+            "eval": await harness_eval(),
+        }
+
     return web
 
 

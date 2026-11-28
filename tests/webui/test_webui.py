@@ -193,3 +193,13 @@ def test_commands_run_without_the_model(tmp_path: Path) -> None:
         assert client.post("/api/prompt", json={"text": "/changes"}, headers=AUTH).status_code == 202
         _wait(lambda: not client.get("/api/state").json()["busy"])
         assert client.get("/api/changes").json() == []
+
+
+def test_audit_export_returns_governance_bundle(tmp_path: Path) -> None:
+    web, _ = _web(tmp_path, [])
+    with TestClient(web) as client:
+        bundle = client.get("/api/audit/export").json()
+        assert bundle["service"] == "mini-openclaw-harness"
+        assert "metrics" in bundle
+        assert bundle["eval"]["passed"] == bundle["eval"]["total"]
+        assert len(bundle["harness"]["tools"]) > 0

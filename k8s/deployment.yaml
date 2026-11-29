@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mini-openclaw-harness
+  labels:
+    app: mini-openclaw-harness
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mini-openclaw-harness
+  template:
+    metadata:
+      labels:
+        app: mini-openclaw-harness
+    spec:
+      containers:
+        - name: app
+          image: mini-openclaw-harness:latest
+          ports:
+            - containerPort: 8773
+          livenessProbe:
+            httpGet:
+              path: /api/metrics
+              port: 8773
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mini-openclaw-harness-svc
+spec:
+  selector:
+    app: mini-openclaw-harness
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8773
+  type: ClusterIP

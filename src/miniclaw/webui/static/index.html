@@ -258,6 +258,7 @@ kbd { font-family: var(--mono); background: var(--code); border: 1px solid var(-
       <div class="metrics" id="metrics"></div>
       <div class="toolbar" style="margin-top:8px">
         <button class="secondary" id="run-eval-btn" type="button">运行安全与治理评测 (/api/eval)</button>
+        <button class="secondary" id="export-audit-btn" type="button">导出审计包 (.json)</button>
         <span class="note" id="eval-meta"></span>
       </div>
       <div id="eval-results"></div>
@@ -779,6 +780,14 @@ document.addEventListener("keydown", (event) => {
 $("refresh-changes").addEventListener("click", refreshChanges);
 $("apply-all").addEventListener("click", () => submit("/apply --all"));
 $("run-eval-btn").addEventListener("click", runHarnessEval);
+$("export-audit-btn").addEventListener("click", async () => {
+  const bundle = await api("/api/audit/export");
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "miniclaw-governance-audit.json";
+  a.click();
+});
 document.querySelectorAll(".tabs button").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach((other) => other.classList.toggle("active", other === button));
   document.querySelectorAll(".tab").forEach((tab) => tab.classList.toggle("active", tab.id === `tab-${button.dataset.tab}`));

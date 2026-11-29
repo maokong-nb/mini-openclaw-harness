@@ -231,11 +231,20 @@ def create_web_app(
 
     @web.get("/api/audit/export")
     async def audit_export() -> dict[str, object]:
+        m = session().metrics()
+        h = await harness_info()
+        budget = int(h.get("context_limit_tokens", 12000) or 12000)
+        used = int(m.get("prompt_tokens", 0) or 0)
         return {
             "service": "mini-openclaw-harness",
-            "metrics": session().metrics(),
+            "metrics": m,
+            "compaction_summary": {
+                "context_budget_tokens": budget,
+                "prompt_tokens_used": used,
+                "headroom_ratio": round(max(0.0, 1.0 - used / max(1, budget)), 4),
+            },
             "changes": session().changes(),
-            "harness": await harness_info(),
+            "harness": h,
             "eval": await harness_eval(),
         }
 

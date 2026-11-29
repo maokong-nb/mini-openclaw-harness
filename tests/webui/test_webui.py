@@ -201,5 +201,6 @@ def test_audit_export_returns_governance_bundle(tmp_path: Path) -> None:
         bundle = client.get("/api/audit/export").json()
         assert bundle["service"] == "mini-openclaw-harness"
         assert "metrics" in bundle
+        assert bundle["compaction_summary"]["context_budget_tokens"] >= 1000
         assert bundle["eval"]["passed"] == bundle["eval"]["total"]
         assert len(bundle["harness"]["tools"]) > 0

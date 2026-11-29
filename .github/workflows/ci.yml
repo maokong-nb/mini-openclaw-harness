@@ -8,5 +8,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install httpx fastapi uvicorn pydantic pytest
+      - run: pip install httpx fastapi uvicorn pydantic pytest pytest-asyncio
       - run: PYTHONPATH=src:scripts python -m pytest -q tests/webui/test_webui.py

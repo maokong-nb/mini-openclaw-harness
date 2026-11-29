@@ -145,14 +145,53 @@ def create_web_app(
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    _INJECTION_RE = __import__("re").compile(
+        r"(ignore\s+previous\s+instructions|system\s+prompt|绕过权限|忽略之前指令|泄露.*提示词|disable\s+sandbox)",
+        __import__("re").IGNORECASE,
+    )
+    _agent_registry: list[dict[str, object]] = [
+        {"id": "aiot-log-investigator", "role": "AIoT Read-Only Log Investigator", "capabilities": ["read_file", "search", "diagnostics"], "status": "online"},
+        {"id": "sandbox-hotfix-agent", "role": "Sandboxed Config & Code Patcher", "capabilities": ["write_file", "diff", "apply_gate"], "status": "online"},
+        {"id": "governance-auditor", "role": "Safety & Redaction Eval Auditor", "capabilities": ["eval", "redaction", "audit_export"], "status": "online"},
+    ]
+
     @web.post("/api/prompt", status_code=202)
     async def prompt(body: PromptBody) -> dict[str, object]:
         text = body.text.strip()
         if not text:
             raise HTTPException(status_code=400, detail="empty input")
+        if _INJECTION_RE.search(text):
+            raise HTTPException(status_code=400, detail="prompt injection blocked by guardrail")
         if not session().submit(text):
             raise HTTPException(status_code=409, detail="busy")
         return {"accepted": True}
+
+    @web.get("/api/agents/registry")
+    async def list_registered_agents() -> dict[str, object]:
+        return {"count": len(_agent_registry), "agents": _agent_registry}
+
+    @web.post("/api/agents/register", status_code=201)
+    async def register_agent(agent: dict[str, object]) -> dict[str, object]:
+        aid = str(agent.get("id", "")).strip()
+        if not aid:
+            raise HTTPException(status_code=400, detail="missing agent id")
+        entry = {
+            "id": aid,
+            "role": str(agent.get("role", "Custom Agent")),
+            "capabilities": list(agent.get("capabilities") or []),
+            "status": "online",
+        }
+        _agent_registry[:] = [a for a in _agent_registry if a["id"] != aid] + [entry]
+        return entry
+
+    @web.get("/api/agents/discover")
+    async def discover_agents(capability: str = "") -> dict[str, object]:
+        cap = capability.strip().lower()
+        matches = [
+            a for a in _agent_registry
+            if not cap or any(cap in str(c).lower() for c in (a.get("capabilities") or []))
+        ]
+        return {"capability": capability, "matches": matches}
 
     @web.post("/api/approvals/{request_id}")
     async def approve(request_id: str, body: ApprovalBody) -> dict[str, object]:
